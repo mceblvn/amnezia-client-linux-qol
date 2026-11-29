@@ -42,6 +42,10 @@ bool IPUtilsLinux::hasInterfaceAddress(const InterfaceConfig& config) {
     return true;
   }
 
+  // The config keeps the CIDR suffix (e.g. "100.100.247.181/32"),
+  // while inet_ntop() returns the bare address.
+  const QString expectedAddress = config.m_deviceIpv4Address.section('/', 0, 0);
+
   struct ifaddrs* ifap = nullptr;
   if (getifaddrs(&ifap) != 0) {
     logger.warning() << "Failed to read the interface addresses.";
@@ -60,7 +64,7 @@ bool IPUtilsLinux::hasInterfaceAddress(const InterfaceConfig& config) {
     char buffer[INET_ADDRSTRLEN] = {0};
     auto* sin = reinterpret_cast<struct sockaddr_in*>(ifa->ifa_addr);
     if (inet_ntop(AF_INET, &sin->sin_addr, buffer, sizeof(buffer)) &&
-        config.m_deviceIpv4Address == QLatin1String(buffer)) {
+        expectedAddress == QLatin1String(buffer)) {
       return true;
     }
   }
